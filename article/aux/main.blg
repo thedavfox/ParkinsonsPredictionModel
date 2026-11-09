@@ -1,0 +1,51 @@
+This is BibTeX, Version 0.99e (TeX Live 2026)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: main.aux
+The style file: plainnat.bst
+Database file #1: references.bib
+Warning--entry type for "Chen_torchdiffeq_2021" isn't style-file defined
+--line 50 of file references.bib
+Warning--to sort, need author or key in nitrc_parkinsons
+Warning--empty year in nitrc_parkinsons
+You've used 8 entries,
+            2773 wiz_defined-function locations,
+            640 strings with 6730 characters,
+and the built_in function-call counts, 4310 in all, are:
+= -- 360
+> -- 343
+< -- 3
++ -- 116
+- -- 108
+* -- 357
+:= -- 651
+add.period$ -- 27
+call.type$ -- 8
+change.case$ -- 60
+chr.to.int$ -- 8
+cite$ -- 19
+duplicate$ -- 169
+empty$ -- 297
+format.name$ -- 117
+if$ -- 907
+int.to.chr$ -- 1
+int.to.str$ -- 1
+missing$ -- 3
+newline$ -- 50
+num.names$ -- 28
+pop$ -- 145
+preamble$ -- 1
+purify$ -- 52
+quote$ -- 0
+skip$ -- 167
+stack$ -- 0
+substring$ -- 54
+swap$ -- 33
+text.length$ -- 1
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 88
+warning$ -- 2
+while$ -- 23
+width$ -- 0
+write$ -- 111
+(There were 3 warnings)

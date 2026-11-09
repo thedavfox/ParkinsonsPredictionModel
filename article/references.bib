@@ -1,0 +1,90 @@
+% NODE
+@inproceedings{3327757.3327764,
+author = {Chen, Ricky T. Q. and Rubanova, Yulia and Bettencourt, Jesse and Duvenaud, David},
+title = {Neural ordinary differential equations},
+year = {2018},
+publisher = {Curran Associates Inc.},
+address = {Red Hook, NY, USA},
+abstract = {We introduce a new family of deep neural network models. Instead of specifying a discrete sequence of hidden layers, we parameterize the derivative of the hidden state using a neural network. The output of the network is computed using a black-box differential equation solver. These continuous-depth models have constant memory cost, adapt their evaluation strategy to each input, and can explicitly trade numerical precision for speed. We demonstrate these properties in continuous-depth residual networks and continuous-time latent variable models. We also construct continuous normalizing flows, a generative model that can train by maximum likelihood, without partitioning or ordering the data dimensions. For training, we show how to scalably backpropagate through any ODE solver, without access to its internal operations. This allows end-to-end training of ODEs within larger models.},
+booktitle = {Proceedings of the 32nd International Conference on Neural Information Processing Systems},
+pages = {6572–6583},
+numpages = {12},
+location = {Montr{\'e}al, Canada},
+series = {NIPS'18}
+}
+
+% Graph NODEs
+@misc{poli2021continuousdepthneuralmodelsdynamic,
+      title={Continuous-Depth Neural Models for Dynamic Graph Prediction}, 
+      author={Michael Poli and Stefano Massaroli and Clayton M. Rabideau and Junyoung Park and Atsushi Yamashita and Hajime Asama and Jinkyoo Park},
+      year={2021},
+      eprint={2106.11581},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2106.11581}, 
+}
+
+% GCN
+@misc{kipf2017semisupervisedclassificationgraphconvolutional,
+      title={Semi-Supervised Classification with Graph Convolutional Networks}, 
+      author={Thomas N. Kipf and Max Welling},
+      year={2017},
+      eprint={1609.02907},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/1609.02907}, 
+}
+
+% GAT
+@misc{veličković2018graphattentionnetworks,
+      title={Graph Attention Networks}, 
+      author={Petar Veličković and Guillem Cucurull and Arantxa Casanova and Adriana Romero and Pietro Liò and Yoshua Bengio},
+      year={2018},
+      eprint={1710.10903},
+      archivePrefix={arXiv},
+      primaryClass={stat.ML},
+      url={https://arxiv.org/abs/1710.10903}, 
+}
+
+% torchdiffeq
+@software{Chen_torchdiffeq_2021,
+author = {Chen, Ricky T. Q.},
+license = {MIT},
+month = jun,
+title = {{torchdiffeq}},
+url = {https://github.com/rtqichen/torchdiffeq},
+version = {0.2.2},
+year = {2021}
+}
+
+@inproceedings{xu2023datadriven,
+  title     = {Data-Driven Network Neuroscience: On Data Collection and Benchmark},
+  author    = {Xu, Jiaxing and Yang, Yunhan and Huang, David Tse Jung and Gururajapathy, Sophi Shilpa and Ke, Yiping and Qiao, Miao and Wang, Alan and Kumar, Haribalan and McGeown, Josh and Kwon, Eryn},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2023}
+}
+
+@misc{nitrc_parkinsons,
+  title        = {1000 Functional Connectomes Project: Parkinson's Disease Datasets (Neurocon, Tao Wu)},
+  howpublished = {\url{https://fcon_1000.projects.nitrc.org/indi/retro/parkinsons.html}},
+  note         = {Accessed October 2026}
+}
+
+% image of fMRI and functional brain network
+@article{fMRI-image,
+	abstract = {Functional brain connectivity is altered during the pathological processes of Alzheimer's disease (AD), but the specific evolutional rules are insufficiently understood. Resting-state functional magnetic resonance imaging indicates that the functional brain networks of individuals with AD tend to be disrupted in hub-like nodes, shifting from a small world architecture to a random profile. Here, we proposed a novel evolution model based on computational experiments to simulate the transition of functional brain networks from normal to AD. Specifically, we simulated the rearrangement of edges in a pathological process by a high probability of disconnecting edges between hub-like nodes, and by generating edges between random pair of nodes. Subsequently, four topological properties and a nodal distribution were used to evaluate our model. Compared with random evolution as a null model, our model captured well the topological alteration of functional brain networks during the pathological process. Moreover, we implemented two kinds of network attack to imitate the damage incurred by the brain in AD. Topological changes were better explained by `hub attacks'than by `random attacks', indicating the fragility of hubs in individuals with AD. This model clarifies the disruption of functional brain networks in AD, providing a new perspective on topological alterations.},
+	author = {Li, Wei and Wang, Miao and Zhu, Wenzhen and Qin, Yuanyuan and Huang, Yue and Chen, Xi},
+	date = {2016/09/28},
+	date-added = {2026-11-07 20:42:13 -0800},
+	date-modified = {2026-11-07 20:42:13 -0800},
+	doi = {10.1038/srep34156},
+	id = {Li2016},
+	isbn = {2045-2322},
+	journal = {Scientific Reports},
+	number = {1},
+	pages = {34156},
+	title = {Simulating the Evolution of Functional Brain Networks in Alzheimer's Disease: Exploring Disease Dynamics from the Perspective of Global Activity},
+	url = {https://doi.org/10.1038/srep34156},
+	volume = {6},
+	year = {2016},
+	bdsk-url-1 = {https://doi.org/10.1038/srep34156}}

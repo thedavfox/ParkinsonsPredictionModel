@@ -1,0 +1,50 @@
+\begin{thebibliography}{8}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[nit()]{nitrc_parkinsons}
+1000 functional connectomes project: Parkinson's disease datasets (neurocon, tao wu).
+\newblock \url{https://fcon_1000.projects.nitrc.org/indi/retro/parkinsons.html}.
+\newblock Accessed October 2026.
+
+\bibitem[Chen(2021)]{Chen_torchdiffeq_2021}
+Ricky T.~Q. Chen.
+\newblock {torchdiffeq}, June 2021.
+\newblock URL \url{https://github.com/rtqichen/torchdiffeq}.
+
+\bibitem[Chen et~al.(2018)Chen, Rubanova, Bettencourt, and Duvenaud]{3327757.3327764}
+Ricky T.~Q. Chen, Yulia Rubanova, Jesse Bettencourt, and David Duvenaud.
+\newblock Neural ordinary differential equations.
+\newblock In \emph{Proceedings of the 32nd International Conference on Neural Information Processing Systems}, NIPS'18, page 6572–6583, Red Hook, NY, USA, 2018. Curran Associates Inc.
+
+\bibitem[Kipf and Welling(2017)]{kipf2017semisupervisedclassificationgraphconvolutional}
+Thomas~N. Kipf and Max Welling.
+\newblock Semi-supervised classification with graph convolutional networks, 2017.
+\newblock URL \url{https://arxiv.org/abs/1609.02907}.
+
+\bibitem[Li et~al.(2016)Li, Wang, Zhu, Qin, Huang, and Chen]{fMRI-image}
+Wei Li, Miao Wang, Wenzhen Zhu, Yuanyuan Qin, Yue Huang, and Xi~Chen.
+\newblock Simulating the evolution of functional brain networks in alzheimer's disease: Exploring disease dynamics from the perspective of global activity.
+\newblock \emph{Scientific Reports}, 6\penalty0 (1):\penalty0 34156, 2016.
+\newblock \doi{10.1038/srep34156}.
+\newblock URL \url{https://doi.org/10.1038/srep34156}.
+
+\bibitem[Poli et~al.(2021)Poli, Massaroli, Rabideau, Park, Yamashita, Asama, and Park]{poli2021continuousdepthneuralmodelsdynamic}
+Michael Poli, Stefano Massaroli, Clayton~M. Rabideau, Junyoung Park, Atsushi Yamashita, Hajime Asama, and Jinkyoo Park.
+\newblock Continuous-depth neural models for dynamic graph prediction, 2021.
+\newblock URL \url{https://arxiv.org/abs/2106.11581}.
+
+\bibitem[Veličković et~al.(2018)Veličković, Cucurull, Casanova, Romero, Liò, and Bengio]{veličković2018graphattentionnetworks}
+Petar Veličković, Guillem Cucurull, Arantxa Casanova, Adriana Romero, Pietro Liò, and Yoshua Bengio.
+\newblock Graph attention networks, 2018.
+\newblock URL \url{https://arxiv.org/abs/1710.10903}.
+
+\bibitem[Xu et~al.(2023)Xu, Yang, Huang, Gururajapathy, Ke, Qiao, Wang, Kumar, McGeown, and Kwon]{xu2023datadriven}
+Jiaxing Xu, Yunhan Yang, David Tse~Jung Huang, Sophi~Shilpa Gururajapathy, Yiping Ke, Miao Qiao, Alan Wang, Haribalan Kumar, Josh McGeown, and Eryn Kwon.
+\newblock Data-driven network neuroscience: On data collection and benchmark.
+\newblock In \emph{Advances in Neural Information Processing Systems}, 2023.
+
+\end{thebibliography}
