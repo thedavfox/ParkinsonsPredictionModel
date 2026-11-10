@@ -4,12 +4,12 @@
 
 ## Outputs
 
-The processed data lives in Google Drive, not in this repo: **`CS224W_project/data`** in the shared folder.
+The processed data is in two places with the same contents: this folder (`dataPrep/`) and the shared Google Drive folder **`CS224W_project/data`**. In Colab, loading from Drive is easiest, because this repo is private.
 
 | File | What it is |
 | --- | --- |
 | `pd_graphs_schaefer100_d10.pt` | All 81 graphs, the splits, and the settings used (9.4 MB). This is the file models load. |
-| `splits_schaefer100_d10.json` | The same splits as readable text, with subject IDs. A copy is also in this folder. |
+| `splits_schaefer100_d10.json` | The same splits as readable text, with subject IDs. |
 
 File names record the settings: `schaefer100` is the brain atlas (100 regions) and `d10` is the edge density (strongest 10% of connections).
 
@@ -31,6 +31,8 @@ train_loader = DataLoader([graphs[i] for i in f['train']], batch_size=8, shuffle
 val_loader   = DataLoader([graphs[i] for i in f['val']],   batch_size=32)
 test_loader  = DataLoader([graphs[i] for i in f['test']],  batch_size=32)
 ```
+
+Working locally from a clone of this repo instead: `blob = torch.load('dataPrep/pd_graphs_schaefer100_d10.pt', weights_only=False)`.
 
 ## What is in each graph
 
@@ -77,4 +79,4 @@ Both scans last about 8 minutes.
 2. Set `ATLAS` and `DENSITY` in the config cell. For the sparsity ablation, use `DENSITY = 0.05` or `0.20`.
 3. Set `USE_DRIVE = True` and choose Runtime → Run all (about 3 minutes).
 
-New files are saved to the Drive folder under their own names, such as `pd_graphs_schaefer100_d20.pt`.
+New files are saved to the Drive folder under their own names, such as `pd_graphs_schaefer100_d20.pt`. If you regenerate an existing file, update the copy in this folder too, so the two never disagree.
