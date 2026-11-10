@@ -34,14 +34,13 @@ Parkinson's disease is a progressive neurodegenerative disorder \todo{expand sli
 \begin{figure}[h]
    \centering
    \includegraphics[width=0.8\linewidth]{images/fMRI-functional_brain_network.png}
-   \caption{Credit: \cite{fMRI-image}}
+   \caption{Illustrating fMRI to brain network processing. Credit: \cite{fMRI-image}}
    \label{fig:fMRI-func-brain-network}
 \end{figure}
 
 Graph Neural Networks (GNNs) can learn directly from this structure instead of relying on hand-crafted summaries of the connectivity matrix, and a model of this kind could serve as a decision-support tool alongside clinical assessment.
 
 (Brain activity is a continuous, spatially correlated process: by formulating its temporal evolution as a Continuous-Depth Graph ODE, we can parameterize the continuous-time trajectories of brain signals and build a more biologically grounded model for disease classification. Beyond accuracy, the learned dynamics give a way to ask which regions and connections drive the separation between patients and controls.)\todo{possibly include}
-
 
 \section{Data}
 We will use the Parkinson's disease cohorts released with the brain-network benchmark of \cite{xu2023datadriven}: TaoWu (20 patients, 20 healthy controls) and Neurocon (26 patients, 15 controls), 81 subjects in total (46 patients, 35 controls). The raw resting-state fMRI and T1-weighted scans are openly downloadable from the 1000 Functional Connectomes Project on NITRC~\cite{nitrc_parkinsons}. The benchmark as a whole covers 2,702 subjects from six sources; it also includes the PPMI Parkinson's cohort (209 subjects), which we will consider as an extension after checking PPMI's data use terms.
@@ -63,6 +62,13 @@ and these representations are collected into the initial node feature matrix $\B
 
 \subsection{Continuous-Depth Graph ODE}
 The model architecture combines Neural Ordinary Differential Equations (NODE) \cite{3327757.3327764} with a Graph Neural Network, specifically Graph Convolutional Networks (GCN) \cite{kipf2017semisupervisedclassificationgraphconvolutional} and Graph Attention Networks \cite{veličković2018graphattentionnetworks}. 
+
+\begin{figure}[h]
+   \centering
+   \includegraphics[width=\linewidth]{images/resnet-vs-ode.png}
+   \caption{Placeholder figure for discrete vs. continuous depth models.}
+   \label{fig:disc-vs-cont-depth}
+\end{figure}
 
 Introduced in \cite{3327757.3327764}, Neural Ordinary Differential Equations (NODE) parameterize the derivative of the hidden state $\BB h(t) \in \R^d$ with a neural network, 
 \begin{align*}
