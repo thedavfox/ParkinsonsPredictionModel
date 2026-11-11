@@ -8,6 +8,8 @@
 \usepackage{hyperref}
 \usepackage{todonotes}
 \usepackage{natbib}
+\usepackage{listings}
+\usepackage{xcolor}
 
 %%% Math shortcuts
 \newcommand{\R}{{\mathbb R}}
@@ -19,15 +21,14 @@
 \newcommand{\B}[1]{\mathbf{#1}}
 \newcommand{\BB}[1]{\mbox{\boldmath{$#1$}}}
 
-\title{Project Milestone}
-\author{Author}
+\title{Article Outline}
+\author{David Fox, Yassine Chouikh and Maria Klüwer Øvrebø}
 \date{\today}
 
 \begin{document}
 
 \maketitle
-
-\section{Application Domain and Motivation}
+\section{}
 \textcolor{blue}{Why is this interesting/why should we care?}\\
 Parkinson's disease is a progressive neurodegenerative disorder \todo{expand slightly here, find reference?} that is still diagnosed mainly from clinical symptoms. Resting-state functional MRI (fMRI) offers a non-invasive view of how brain regions coordinate their activity, and disease-related changes in this coordination could support earlier and more objective diagnosis. A natural way to represent these measurements is a functional brain network: each brain region becomes a node, and edges record how strongly the activity of two regions co-varies. \todo{Add fMRI image with nodes} 
 
@@ -42,6 +43,53 @@ Graph Neural Networks (GNNs) can learn directly from this structure instead of r
 
 (Brain activity is a continuous, spatially correlated process: by formulating its temporal evolution as a Continuous-Depth Graph ODE, we can parameterize the continuous-time trajectories of brain signals and build a more biologically grounded model for disease classification. Beyond accuracy, the learned dynamics give a way to ask which regions and connections drive the separation between patients and controls.)\todo{possibly include}
 
+\section{Encoder}
+
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  frame=single,
+  breaklines=true,
+  showstringspaces=false
+}
+
+\begin{lstlisting}
+class MLPEncoder(nn.Module):
+    """2-layer-by-default MLP over a fixed-length time series: T -> hidden -> ... -> d.
+
+    Requires every input row to have exactly cfg.in_len time points
+    (use prepare_timeseries with mode "crop" or "resample").
+    """
+
+    def __init__(self, cfg: EncoderConfig) -> None:
+        super().__init__()
+        if cfg.in_len is None:
+            raise ValueError("MLPEncoder requires cfg.in_len")
+        if cfg.num_layers < 1:
+            raise ValueError("num_layers must be >= 1")
+
+        dims = [cfg.in_len] + [cfg.hidden_dim] * (cfg.num_layers - 1) + [cfg.out_dim]
+        layers: list[nn.Module] = []
+        for i in range(len(dims) - 1):
+            is_last = i == len(dims) - 2
+            layers.append(nn.Linear(dims[i], dims[i + 1]))
+            if not is_last:
+                if cfg.use_layernorm:
+                    layers.append(nn.LayerNorm(dims[i + 1]))
+                layers.append(_activation(cfg.activation))
+                layers.append(nn.Dropout(cfg.dropout))
+        self.net = nn.Sequential(*layers)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """x: [B, T] with T == cfg.in_len -> [B, out_dim]."""
+        return self.net(x)
+\end{lstlisting}
 
 \section{Data}
 We will use the Parkinson's disease cohorts released with the brain-network benchmark of \cite{xu2023datadriven}: TaoWu (20 patients, 20 healthy controls) and Neurocon (26 patients, 15 controls), 81 subjects in total (46 patients, 35 controls). The raw resting-state fMRI and T1-weighted scans are openly downloadable from the 1000 Functional Connectomes Project on NITRC~\cite{nitrc_parkinsons}. The benchmark as a whole covers 2,702 subjects from six sources; it also includes the PPMI Parkinson's cohort (209 subjects), which we will consider as an extension after checking PPMI's data use terms.
