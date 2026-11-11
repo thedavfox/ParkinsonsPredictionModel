@@ -8,6 +8,8 @@
 \usepackage{hyperref}
 \usepackage{todonotes}
 \usepackage{natbib}
+\usepackage{listings}
+\usepackage{xcolor}
 
 %%% Math shortcuts
 \newcommand{\R}{{\mathbb R}}
@@ -26,6 +28,8 @@
 \begin{document}
 
 \maketitle
+
+This document details both what we have done, as well as general outline for the final article detailing the project. 
 
 \section{Application Domain and Motivation}
 \textcolor{blue}{Why is this interesting/why should we care?}\\
@@ -58,6 +62,47 @@ Each subject is one graph. The authors preprocessed every scan with fMRIPrep and
 Edges are weighted by the correlation between regions' BOLD signals, without thresholding, and each node's features are its BOLD time series; across the benchmark's datasets these series range from 137 to 344 time points. Because the matrices are dense and contain negative correlations, we will treat edge sparsification (keeping the strongest positive correlations) as a hyperparameter, and standardize each time series per subject.
 
 The two cohorts were scanned on different hardware (Neurocon on a 1.5T Siemens Avanto, TaoWu on a 3T Siemens Magnetom Trio), which makes cross-cohort evaluation a meaningful test of generalization.
+
+\section{Encoder}
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  frame=single,
+  breaklines=true,
+  showstringspaces=false
+}
+
+\begin{lstlisting}
+class EncoderConfig:
+    in_len: int
+    hidden_dim: int = 32
+    out_dim: int = 32
+    num_layers: int = 2
+    dropout: float = 0.2
+    use_layernorm: bool = True
+
+class MLPEncoder(nn.Module):
+    def __init__(self, cfg: EncoderConfig) -> None:
+        super().__init__()
+        dims = [cfg.in_len] + [cfg.hidden_dim] * (cfg.num_layers - 1) + [cfg.out_dim]
+        layers = []
+        for i in range(len(dims) - 1):
+            layers.append(nn.Linear(dims[i], dims[i + 1]))
+            if i < len(dims) - 2:
+                if cfg.use_layernorm:
+                    layers.append(nn.LayerNorm(dims[i + 1]))
+                layers.append(nn.ReLU())
+                layers.append(nn.Dropout(cfg.dropout))
+        self.net = nn.Sequential(*layers)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.net(x)
+\end{lstlisting}
 
 \section{Model}
 In this project, we formulate classification of Parkinson's disease as a graph-level prediction task over dynamic, continuous-time brain connectivity networks from fMRI scans. To capture the spatial propagation of neural activity across brain regions, as well as the temporal evolution, we will implement a Continuous-Depth Graph ODE (GNDE) \cite{poli2021continuousdepthneuralmodelsdynamic}. 
