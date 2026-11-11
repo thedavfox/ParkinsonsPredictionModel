@@ -47,6 +47,14 @@ We will use the Parkinson's disease cohorts released with the brain-network benc
 
 Each subject is one graph. The authors preprocessed every scan with fMRIPrep and extracted the BOLD signal of each brain region. The blood-oxygen-level-dependent (BOLD) signal is what fMRI measures, and it serves as an indirect proxy for neural activity. Regions are defined by a parcellation, i.e., a brain atlas that divides the brain into non-overlapping regions.\\ \todo{Add in figure}
 [Link for plotting brain regions: \url{https://surfplot.readthedocs.io/en/latest/auto_examples/plot_tutorial_06.html}]\\
+
+\begin{figure}[h]
+   \centering
+   \includegraphics[width=\linewidth]{images/Example-average-BOLD-time-series-y-t-expressed-as-percent-change-from-an.png}
+   \caption{Placeholder figure showing functional brain network graph and time series for a single brain region.}
+   \label{Label}
+\end{figure}
+
 Edges are weighted by the correlation between regions' BOLD signals, without thresholding, and each node's features are its BOLD time series; across the benchmark's datasets these series range from 137 to 344 time points. Because the matrices are dense and contain negative correlations, we will treat edge sparsification (keeping the strongest positive correlations) as a hyperparameter, and standardize each time series per subject.
 
 The two cohorts were scanned on different hardware (Neurocon on a 1.5T Siemens Avanto, TaoWu on a 3T Siemens Magnetom Trio), which makes cross-cohort evaluation a meaningful test of generalization.
