@@ -60,34 +60,29 @@ Graph Neural Networks (GNNs) can learn directly from this structure instead of r
 }
 
 \begin{lstlisting}
+class EncoderConfig:
+    in_len: int
+    hidden_dim: int = 32
+    out_dim: int = 32
+    num_layers: int = 2
+    dropout: float = 0.2
+    use_layernorm: bool = True
+
 class MLPEncoder(nn.Module):
-    """2-layer-by-default MLP over a fixed-length time series: T -> hidden -> ... -> d.
-
-    Requires every input row to have exactly cfg.in_len time points
-    (use prepare_timeseries with mode "crop" or "resample").
-    """
-
     def __init__(self, cfg: EncoderConfig) -> None:
         super().__init__()
-        if cfg.in_len is None:
-            raise ValueError("MLPEncoder requires cfg.in_len")
-        if cfg.num_layers < 1:
-            raise ValueError("num_layers must be >= 1")
-
         dims = [cfg.in_len] + [cfg.hidden_dim] * (cfg.num_layers - 1) + [cfg.out_dim]
-        layers: list[nn.Module] = []
+        layers = []
         for i in range(len(dims) - 1):
-            is_last = i == len(dims) - 2
             layers.append(nn.Linear(dims[i], dims[i + 1]))
-            if not is_last:
+            if i < len(dims) - 2:
                 if cfg.use_layernorm:
                     layers.append(nn.LayerNorm(dims[i + 1]))
-                layers.append(_activation(cfg.activation))
+                layers.append(nn.ReLU())
                 layers.append(nn.Dropout(cfg.dropout))
         self.net = nn.Sequential(*layers)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """x: [B, T] with T == cfg.in_len -> [B, out_dim]."""
         return self.net(x)
 \end{lstlisting}
 
