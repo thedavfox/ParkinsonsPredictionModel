@@ -23,7 +23,7 @@
 \newcommand{\BB}[1]{\mbox{\boldmath{$#1$}}}
 
 \title{Project Milestone}
-\author{Author}
+\author{Maria Klüwer Øvrebø \and David Fox \and Yassine Chouikh}
 \date{\today}
 
 \begin{document}
@@ -32,14 +32,14 @@
 
 This document is a draft of what our final report may resemble. It includes details both what our group has fully achieved so far (data processing, encoder, the article draft itself), as well as general outlines for what we intend to achieve over the coming weeks (model implementation, evaluation, finalization of the project report). 
 
-\section*{Background}
+\section{Background}
 \subsection{Parkinson's Disease}
 Parkinson's disease (PD) is a progressive neurodegenerative disorder that affects movement. It causes nerve cells in different parts of the brain to weaken and die, leading to symptoms such as problems with movement and balance, uncontrollable shaking of the hands, and overall stiffness. Specific causes of PD are still being researched, but the main correlated factors are age, sex, family history, and environmental exposure.\\
 
 Parkinson's Disease is diagnosed mainly from clinical symptoms observed during a neurological examination. Currently, blood tests and MRI scans can help contribute information for a PD diagnosis by eliminating other possible diseases causing the observed symptoms. 
 
 \subsection{Functional Magnetic Resonance Imaging}
-Resting-state functional magnetic resonance imaging (fMRI) offers a non-invasive view of how brain regions coordinate their activity, and disease-related changes in this coordination could support earlier and more objective diagnosis. A natural way to represent these measurements is a functional brain network: each brain region becomes a node, and edges record how strongly the activity of two regions co-varies. \todo{Add fMRI image with nodes} 
+Resting-state functional magnetic resonance imaging (fMRI) offers a non-invasive view of how brain regions coordinate their activity, and disease-related changes in this coordination could support earlier and more objective diagnosis. A natural way to represent these measurements is a functional brain network: each brain region becomes a node, and edges record how strongly the activity of two regions co-varies. 
 
 \begin{figure}[h]
    \centering
@@ -50,9 +50,7 @@ Resting-state functional magnetic resonance imaging (fMRI) offers a non-invasive
 
 Graph Neural Networks (GNNs) can learn directly from this structure instead of relying on hand-crafted summaries of the connectivity matrix, and a model of this kind could serve as a decision-support tool alongside clinical assessment.
 
-(Brain activity is a continuous, spatially correlated process: by formulating its temporal evolution as a Continuous-Depth Graph ODE, we can parameterize the continuous-time trajectories of brain signals and build a more biologically grounded model for disease classification. Beyond accuracy, the learned dynamics give a way to ask which regions and connections drive the separation between patients and controls.)\todo{possibly include}
-
-\subsection*{Why a GDNE?}
+\subsection{Why a GNDE?}
 Classifying neurodegenerative disorders like Parkinson's disease from fMRI is inherently a spatiotemporal problem. Brain activity operates over a non-Euclidean spatial topology where regions interact across complex functional networks. The graph component of our model allows message-passing layers (such as GCN or GAT) to aggregate information directly along functionally connected pathways, capturing spatial dependencies. Through the graph structure, these messages are passed across relevant brain regions, capturing disruptions in functional coordination caused by Parkinson's disease. 
 
 Simultaneously, the continuous-depth Neural ODE framework treats BOLD signals as smooth, continuous processes rather than discrete steps. This allows the model to handle continuous time and irregular sampling intervals without losing temporal context. This is especially relevant when combining data from different scanner hardware. Finally, because the model learns an explicit vector field $f_{\theta}$, it predicts the instantaneous rate and direction of change for each brain region. This provides interpretable trajectories that show how signal perturbations, such as those caused by neurodegenerative diseases, propagate through brain networks over time.
@@ -62,19 +60,18 @@ Simultaneously, the continuous-depth Neural ODE framework treats BOLD signals as
 \section{Data}
 We use the Parkinson's disease cohorts released with the brain-network benchmark of \cite{xu2023datadriven}: TaoWu (20 patients, 20 healthy controls) and Neurocon (26 patients, 15 controls), 81 subjects in total (46 patients, 35 controls). The raw resting-state fMRI and T1-weighted scans are openly downloadable from the 1000 Functional Connectomes Project on NITRC~\cite{nitrc_parkinsons}; we start from the benchmark's released brain networks. The benchmark as a whole covers 2,702 subjects from six sources; it also includes the PPMI Parkinson's cohort (209 subjects), which we will consider as an extension after checking PPMI's data use terms.
 
-Each subject is one graph. The authors preprocessed every scan with fMRIPrep and extracted the BOLD signal of each brain region. The blood-oxygen-level-dependent (BOLD) signal is what fMRI measures, and it serves as an indirect proxy for neural activity. Regions are defined by a parcellation, i.e., a brain atlas that divides the brain into non-overlapping regions. For each subject and atlas, the release provides every region's BOLD time series and the matrix of Pearson correlations between regions. We use the Schaefer atlas with 100 regions.\\ \todo{Add in figure}
-[Link for plotting brain regions: \url{https://surfplot.readthedocs.io/en/latest/auto_examples/plot_tutorial_06.html}]\\
+Each subject is one graph. The authors preprocessed every scan with fMRIPrep and extracted the BOLD signal of each brain region. The blood-oxygen-level-dependent (BOLD) signal is what fMRI measures, and it serves as an indirect proxy for neural activity. Regions are defined by a parcellation, i.e., a brain atlas that divides the brain into non-overlapping regions. For each subject and atlas, the release provides every region's BOLD time series and the matrix of Pearson correlations between regions. We use the Schaefer atlas with 100 regions.
 
 \begin{figure}[h]
    \centering
-   \includegraphics[width=\linewidth]{images/Example-average-BOLD-time-series-y-t-expressed-as-percent-change-from-an.png}
-   \caption{Placeholder figure showing functional brain network graph and time series for a single brain region.}
-   \label{Label}
+   \includegraphics[width=\linewidth]{images/data_example_subject.png}
+   \caption{Processed data for one TaoWu subject with Parkinson's disease. (a) Standardized BOLD signals of five of the 100 Schaefer regions after resampling to 137 time points. (b) The subject's correlation matrix between all regions. (c) The edges kept for the graph: the strongest 10\% of positive correlations (495 edges), shaded by weight.}
+   \label{fig:data-example}
 \end{figure}
 
 The two cohorts were scanned on different hardware (Neurocon on a 1.5T Siemens Avanto, TaoWu on a 3T Siemens Magnetom Trio), which makes cross-cohort evaluation a meaningful test of generalization. They also differ in sampling rate: TaoWu has 239 time points at a repetition time (TR) of 2\,s, and Neurocon has 137 at a TR of 3.48\,s, both covering about 8 minutes.
 
-\subsection*{Quality control and preprocessing}
+\subsection{Quality control and preprocessing}
 We checked every subject before building graphs. Subject and label counts match the benchmark, and no time series or correlation matrix contained missing or infinite values, constant (zero-variance) regions, or asymmetric entries. Three steps then prepare the node signals:
 \begin{itemize}
 \item \textbf{Common length.} The MLP encoder needs a fixed input length $T$, so we resampled each TaoWu series from 239 to $T = 137$ time points with an anti-aliased polyphase filter, matching Neurocon. Because both scans last about 8 minutes, this puts the two cohorts on the same real-time grid; cropping instead would discard about 40\% of each TaoWu scan. Connectivity recomputed from the resampled series closely matches the released matrices (mean Pearson $r = 0.96$ across TaoWu subjects).
@@ -82,8 +79,8 @@ We checked every subject before building graphs. Subject and label counts match 
 \item \textbf{Safeguards.} A region that is constant in any subject would be removed from all subjects, and non-finite values would be set to zero. Neither occurred with the Schaefer atlas.
 \end{itemize}
 
-\subsection*{Graph construction}
-Each subject becomes a graph with $|V| = 100$ nodes, one per Schaefer region. The released correlation matrices are dense and contain negative values, so we keep each subject's strongest 10\% of positive correlations (495 of 4,950 possible undirected edges) and use the correlation values as edge weights. These are the functional edge weights that, once normalized, give $\alpha_{uv}$ in \eqref{eq:GNODE_vector_field}. Each node's feature vector $\BB x_v \in \R^{137}$ is its standardized BOLD series, the input to the encoder described in the Model Architecture section. We also store each node's full row of the correlation matrix as an alternative node feature for GCN and GAT baselines. \Cref{tab:data-summary} summarizes the resulting graphs. We treat the sparsification level as a hyperparameter and will compare 5\%, 10\%, and 20\% density as an ablation.
+\subsection{Graph construction}
+Each subject becomes a graph with $|V| = 100$ nodes, one per Schaefer region. The released correlation matrices are dense and contain negative values, so we keep each subject's strongest 10\% of positive correlations (495 of 4,950 possible undirected edges) and use the correlation values as edge weights. These are the functional edge weights that, once normalized, give $\alpha_{uv}$ in \eqref{eq:GNODE_vector_field}. Each node's feature vector $\BB x_v \in \R^{137}$ is its standardized BOLD series, the input to the encoder (\Cref{sec:encoder}). We also store each node's full row of the correlation matrix as an alternative node feature for GCN and GAT baselines. \Cref{fig:data-example} shows these inputs for one subject, and \Cref{tab:data-summary} summarizes the resulting graphs. We treat the sparsification level as a hyperparameter and will compare 5\%, 10\%, and 20\% density as an ablation.
 
 \begin{table}[h]
 \centering
@@ -104,15 +101,15 @@ Retained edge weights $r$, range (median) & 0.24--0.90 (0.47) \\
 
 After sparsification, a mean of 1.9 nodes per graph (at most 8) have no retained edge. For such a node the neighbor sum in \eqref{eq:GNODE_vector_field} is empty, so it receives nothing from other regions and its own input fades under the damping term $-\gamma \mathbf{h}_v(t)$. Adding self-loops, i.e., including $v$ in $\mathcal{N}(v)$, keeps each node's own signal in the update, as GCN and GAT layers do by default.\todo{Confirm self-loops in the GNDE implementation}
 
-\subsection*{Evaluation splits}
-All models share one fixed set of subject-level splits, which implement the evaluation protocol in the Results section. We use 5-fold cross-validation stratified jointly by diagnosis and cohort, so every fold has the same mix of patients and controls from both sites. Within each training fold, a stratified 20\% is held out for validation and early stopping, giving about 52, 13, and 16 subjects for training, validation, and testing per fold; every subject appears in exactly one test fold. For the cross-site evaluation, we train on TaoWu and test on Neurocon, and the reverse. The processed graphs and splits are saved in the repository (\texttt{dataPrep/}), so every model is evaluated on the same subjects.
+\subsection{Evaluation splits}
+All models share one fixed set of subject-level splits, which implement the evaluation protocol in \Cref{sec:results}. We use 5-fold cross-validation stratified jointly by diagnosis and cohort, so every fold has the same mix of patients and controls from both sites. Within each training fold, a stratified 20\% is held out for validation and early stopping, giving about 52, 13, and 16 subjects for training, validation, and testing per fold; every subject appears in exactly one test fold. For the cross-site evaluation, we train on TaoWu and test on Neurocon, and the reverse. The processed graphs and splits are saved in the repository (\texttt{dataPrep/}), so every model is evaluated on the same subjects.
 
 
-\section*{Model Architecture}
+\section{Model Architecture}\label{sec:model}
 We formulate the classification of Parkinson's disease as a graph-level prediction task over dynamic, continuous-time brain connectivity networks from fMRI scans. To capture the spatial propagation of neural activity across brain regions, as well as the temporal evolution, we will implement a Continuous-Depth Graph ODE (GNDE) \cite{poli2021continuousdepthneuralmodelsdynamic}. 
 
-\subsection*{Encoder}
-Let $\mathcal{G} = (V, E)$ represent the functional brain network for a subject, where $V$ is the set of brain parcellations and $E$ is the set of edges. Each node $v \in V$ is initially associated with a BOLD time-series vector $xv \in \mathbb{R}^T$, where $T$ is the fixed number of timepoints after temporal cropping or resampling. An initial $d$-dimensional latent embedding is created with a MLP
+\subsection{Encoder}\label{sec:encoder}
+Let $\mathcal{G} = (V, E)$ represent the functional brain network for a subject, where $V$ is the set of brain parcellations and $E$ is the set of edges. Each node $v \in V$ is initially associated with a BOLD time-series vector $\mathbf{x}_v \in \mathbb{R}^T$, where $T$ is the fixed number of timepoints after temporal cropping or resampling. An initial $d$-dimensional latent embedding is created with a MLP
 \begin{align*}
     \mathbf{h}_v(0) = \text{MLP}(\mathbf{x}_v),
 \end{align*}
@@ -165,8 +162,8 @@ class MLPEncoder(nn.Module):
         return self.net(x)
 \end{lstlisting}
 
-\subsection*{Continuous-Depth Graph ODE}
-A Continuous-Depth Graph ODE (GNDE) combines two different architecture: a Neural Ordinary Differential Equation (NODE) \cite{3327757.3327764} and a Graph Neural Network, specifically Graph Convolutional Networks (GCN) \cite{kipf2017semisupervisedclassificationgraphconvolutional} and Graph Attention Networks \cite{veličković2018graphattentionnetworks}. 
+\subsection{Continuous-Depth Graph ODE}
+A Continuous-Depth Graph ODE (GNDE) combines two different architectures: a Neural Ordinary Differential Equation (NODE) \cite{3327757.3327764} and a Graph Neural Network, specifically Graph Convolutional Networks (GCN) \cite{kipf2017semisupervisedclassificationgraphconvolutional} and Graph Attention Networks \cite{veličković2018graphattentionnetworks}. 
 
 \begin{figure}[h]
    \centering
@@ -175,26 +172,27 @@ A Continuous-Depth Graph ODE (GNDE) combines two different architecture: a Neura
    \label{fig:disc-vs-cont-depth}
 \end{figure}
 
-\subsubsection*{What is a NODE?}
+\subsubsection{What is a NODE?}
 \Cref{fig:disc-vs-cont-depth} shows the difference between the layer depths of a standard residual network and a neural ordinary differential equation. In a Res-Net, the update to the hidden state of a skip-connection block can be expressed as 
 \begin{align*}
     h_{t+1} = h_t + f(h_t, \theta_t), 
 \end{align*}
-which can be seen a simple forward Euler step approximating an underlying continuous process. What happens if we increase the number of layers and make the steps smaller? This is the approach that Neural Ordinary Differential Equations (NODE), introduced in \cite{3327757.3327764}, takes. These models differ from traditional neural networks in that they parameterize the derivative of the hidden state $\BB h(t) \in \R^d$ with a neural network, 
+which can be seen as a simple forward Euler step approximating an underlying continuous process. What happens if we increase the number of layers and make the steps smaller? This is the approach that Neural Ordinary Differential Equations (NODE), introduced in \cite{3327757.3327764}, takes. These models differ from traditional neural networks in that they parameterize the derivative of the hidden state $\BB h(t) \in \R^d$ with a neural network, 
 \begin{align*}
     \frac{d \BB h(t)}{dt} = f(\BB h(t), t, \theta)
 \end{align*}
-This allows the hidden state to evolve continuously according to the vector field parameterized by the neural network. This setup can then be defined as a ODE initial value problem at some time $T$ , with initial value $h(0)$ and solution $h(T)$, the output layer. To obtain the final value, one can use a black-box differential equation solver. 
+This allows the hidden state to evolve continuously according to the vector field parameterized by the neural network. This setup can then be defined as an ODE initial value problem at some time $T$, with initial value $h(0)$ and solution $h(T)$, the output layer. To obtain the final value, one can use a black-box differential equation solver. 
 
-\subsubsection*{NODE + GNN = GNDE}
-The temporal modeling of the NODE is then combined with a Graph Neural Network (GNN) to form the GNDE model. The NODE and GNN each model the temporal and spatial aspect, respectively, and combined yield a spatiotemporal model. 
+\subsubsection{NODE + GNN = GNDE}
+The temporal modeling of the NODE is then combined with a Graph Neural Network (GNN) to form the GNDE model. The NODE and GNN each model the temporal and spatial aspect, respectively, and combined yield a spatiotemporal model (\Cref{fig:spatiotemporal}). 
 
-\begin{figure}
-    \centering
-    \includegraphics[width=0.5\linewidth]{}
-    \caption{Caption}
-    \label{fig:placeholder}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\linewidth]{images/spatiotemporal_representation.png}
+\caption{Spatiotemporal view of fMRI data: brain regions form a functional network (spatial structure), and each region carries its own BOLD time series (temporal signal).}
+\label{fig:spatiotemporal}
 \end{figure}
+\todo{Add a source credit for this figure}
 
 This model parametrizes spatial neighborhood interactions through a GNN-based vector field that is integrated over the fMRI duration $T$. For a given node $v \in V$ at time $t$, the rate of change of its hidden state $\mathbf{h}_v(t)$ is defined as:
 \begin{align}\label{eq:GNODE_vector_field}
@@ -212,7 +210,7 @@ which can be computed using a black-box differential equation solver implemented
 %\end{align*}
 The node representations are then aggregated into a global representation with graph pooling, which is subsequently passed to a classification head MLP for graph-level disease classification.
 
-\section{Results}
+\section{Results}\label{sec:results}
 \textbf{Task and metric.} Graph classification of Parkinson's disease versus control. Given the small and slightly imbalanced sample, we will report accuracy and AUROC under stratified $k$-fold cross-validation at the subject level, and also train on one cohort and test on the other to measure cross-site generalization.
 
 \bibliographystyle{plainnat}
