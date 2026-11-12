@@ -60,9 +60,9 @@ Simultaneously, the continuous-depth Neural ODE framework treats BOLD signals as
 
 
 \section{Data}
-We will use the Parkinson's disease cohorts released with the brain-network benchmark of \cite{xu2023datadriven}: TaoWu (20 patients, 20 healthy controls) and Neurocon (26 patients, 15 controls), 81 subjects in total (46 patients, 35 controls). The raw resting-state fMRI and T1-weighted scans are openly downloadable from the 1000 Functional Connectomes Project on NITRC~\cite{nitrc_parkinsons}. The benchmark as a whole covers 2,702 subjects from six sources; it also includes the PPMI Parkinson's cohort (209 subjects), which we will consider as an extension after checking PPMI's data use terms.
+We use the Parkinson's disease cohorts released with the brain-network benchmark of \cite{xu2023datadriven}: TaoWu (20 patients, 20 healthy controls) and Neurocon (26 patients, 15 controls), 81 subjects in total (46 patients, 35 controls). The raw resting-state fMRI and T1-weighted scans are openly downloadable from the 1000 Functional Connectomes Project on NITRC~\cite{nitrc_parkinsons}; we start from the benchmark's released brain networks. The benchmark as a whole covers 2,702 subjects from six sources; it also includes the PPMI Parkinson's cohort (209 subjects), which we will consider as an extension after checking PPMI's data use terms.
 
-Each subject is one graph. The authors preprocessed every scan with fMRIPrep and extracted the BOLD signal of each brain region. The blood-oxygen-level-dependent (BOLD) signal is what fMRI measures, and it serves as an indirect proxy for neural activity. Regions are defined by a parcellation, i.e., a brain atlas that divides the brain into non-overlapping regions.\\ \todo{Add in figure}
+Each subject is one graph. The authors preprocessed every scan with fMRIPrep and extracted the BOLD signal of each brain region. The blood-oxygen-level-dependent (BOLD) signal is what fMRI measures, and it serves as an indirect proxy for neural activity. Regions are defined by a parcellation, i.e., a brain atlas that divides the brain into non-overlapping regions. For each subject and atlas, the release provides every region's BOLD time series and the matrix of Pearson correlations between regions. We use the Schaefer atlas with 100 regions.\\ \todo{Add in figure}
 [Link for plotting brain regions: \url{https://surfplot.readthedocs.io/en/latest/auto_examples/plot_tutorial_06.html}]\\
 
 \begin{figure}[h]
@@ -72,9 +72,40 @@ Each subject is one graph. The authors preprocessed every scan with fMRIPrep and
    \label{Label}
 \end{figure}
 
-Edges are weighted by the correlation between regions' BOLD signals, without thresholding, and each node's features are its BOLD time series; across the benchmark's datasets these series range from 137 to 344 time points. Because the matrices are dense and contain negative correlations, we will treat edge sparsification (keeping the strongest positive correlations) as a hyperparameter, and standardize each time series per subject.
+The two cohorts were scanned on different hardware (Neurocon on a 1.5T Siemens Avanto, TaoWu on a 3T Siemens Magnetom Trio), which makes cross-cohort evaluation a meaningful test of generalization. They also differ in sampling rate: TaoWu has 239 time points at a repetition time (TR) of 2\,s, and Neurocon has 137 at a TR of 3.48\,s, both covering about 8 minutes.
 
-The two cohorts were scanned on different hardware (Neurocon on a 1.5T Siemens Avanto, TaoWu on a 3T Siemens Magnetom Trio), which makes cross-cohort evaluation a meaningful test of generalization.
+\subsection*{Quality control and preprocessing}
+We checked every subject before building graphs. Subject and label counts match the benchmark, and no time series or correlation matrix contained missing or infinite values, constant (zero-variance) regions, or asymmetric entries. Three steps then prepare the node signals:
+\begin{itemize}
+\item \textbf{Common length.} The MLP encoder needs a fixed input length $T$, so we resampled each TaoWu series from 239 to $T = 137$ time points with an anti-aliased polyphase filter, matching Neurocon. Because both scans last about 8 minutes, this puts the two cohorts on the same real-time grid; cropping instead would discard about 40\% of each TaoWu scan. Connectivity recomputed from the resampled series closely matches the released matrices (mean Pearson $r = 0.96$ across TaoWu subjects).
+\item \textbf{Standardization.} Each region's series is z-scored within each subject.
+\item \textbf{Safeguards.} A region that is constant in any subject would be removed from all subjects, and non-finite values would be set to zero. Neither occurred with the Schaefer atlas.
+\end{itemize}
+
+\subsection*{Graph construction}
+Each subject becomes a graph with $|V| = 100$ nodes, one per Schaefer region. The released correlation matrices are dense and contain negative values, so we keep each subject's strongest 10\% of positive correlations (495 of 4,950 possible undirected edges) and use the correlation values as edge weights. These are the functional edge weights that, once normalized, give $\alpha_{uv}$ in \eqref{eq:GNODE_vector_field}. Each node's feature vector $\BB x_v \in \R^{137}$ is its standardized BOLD series, the input to the encoder described in the Model Architecture section. We also store each node's full row of the correlation matrix as an alternative node feature for GCN and GAT baselines. \Cref{tab:data-summary} summarizes the resulting graphs. We treat the sparsification level as a hyperparameter and will compare 5\%, 10\%, and 20\% density as an ablation.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lr}
+\hline
+Subjects (patients / controls) & 81 (46 / 35) \\
+Nodes per graph (Schaefer atlas) & 100 \\
+Node feature length $T$ (time points) & 137 \\
+Edges per graph (strongest 10\% positive) & 495 \\
+Node degree, mean (median, max) & 9.9 (9, 33) \\
+Isolated nodes per graph, mean (max) & 1.9 (8) \\
+Retained edge weights $r$, range (median) & 0.24--0.90 (0.47) \\
+\hline
+\end{tabular}
+\caption{Summary of the processed brain graphs.}
+\label{tab:data-summary}
+\end{table}
+
+After sparsification, a mean of 1.9 nodes per graph (at most 8) have no retained edge. For such a node the neighbor sum in \eqref{eq:GNODE_vector_field} is empty, so it receives nothing from other regions and its own input fades under the damping term $-\gamma \mathbf{h}_v(t)$. Adding self-loops, i.e., including $v$ in $\mathcal{N}(v)$, keeps each node's own signal in the update, as GCN and GAT layers do by default.\todo{Confirm self-loops in the GNDE implementation}
+
+\subsection*{Evaluation splits}
+All models share one fixed set of subject-level splits, which implement the evaluation protocol in the Results section. We use 5-fold cross-validation stratified jointly by diagnosis and cohort, so every fold has the same mix of patients and controls from both sites. Within each training fold, a stratified 20\% is held out for validation and early stopping, giving about 52, 13, and 16 subjects for training, validation, and testing per fold; every subject appears in exactly one test fold. For the cross-site evaluation, we train on TaoWu and test on Neurocon, and the reverse. The processed graphs and splits are saved in the repository (\texttt{dataPrep/}), so every model is evaluated on the same subjects.
 
 
 \section*{Model Architecture}
