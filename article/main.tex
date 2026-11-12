@@ -10,6 +10,7 @@
 \usepackage{natbib}
 \usepackage{listings}
 \usepackage{xcolor}
+\usepackage{cleveref}
 
 %%% Math shortcuts
 \newcommand{\R}{{\mathbb R}}
@@ -29,11 +30,16 @@
 
 \maketitle
 
-This document details both what we have done, as well as general outline for the final article detailing the project. 
+This document is a draft of what our final report may resemble. It includes details both what our group has fully achieved so far (data processing, encoder, the article draft itself), as well as general outlines for what we intend to achieve over the coming weeks (model implementation, evaluation, finalization of the project report). 
 
-\section{Application Domain and Motivation}
-\textcolor{blue}{Why is this interesting/why should we care?}\\
-Parkinson's disease is a progressive neurodegenerative disorder \todo{expand slightly here, find reference?} that is still diagnosed mainly from clinical symptoms. Resting-state functional MRI (fMRI) offers a non-invasive view of how brain regions coordinate their activity, and disease-related changes in this coordination could support earlier and more objective diagnosis. A natural way to represent these measurements is a functional brain network: each brain region becomes a node, and edges record how strongly the activity of two regions co-varies. \todo{Add fMRI image with nodes} 
+\section*{Background}
+\subsection{Parkinson's Disease}
+Parkinson's disease (PD) is a progressive neurodegenerative disorder that affects movement. It causes nerve cells in different parts of the brain to weaken and die, leading to symptoms such as problems with movement and balance, uncontrollable shaking of the hands, and overall stiffness. Specific causes of PD are still being researched, but the main correlated factors are age, sex, family history, and environmental exposure.\\
+
+Parkinson's Disease is diagnosed mainly from clinical symptoms observed during a neurological examination. Currently, blood tests and MRI scans can help contribute information for a PD diagnosis by eliminating other possible diseases causing the observed symptoms. 
+
+\subsection{Functional Magnetic Resonance Imaging}
+Resting-state functional magnetic resonance imaging (fMRI) offers a non-invasive view of how brain regions coordinate their activity, and disease-related changes in this coordination could support earlier and more objective diagnosis. A natural way to represent these measurements is a functional brain network: each brain region becomes a node, and edges record how strongly the activity of two regions co-varies. \todo{Add fMRI image with nodes} 
 
 \begin{figure}[h]
    \centering
@@ -45,6 +51,13 @@ Parkinson's disease is a progressive neurodegenerative disorder \todo{expand sli
 Graph Neural Networks (GNNs) can learn directly from this structure instead of relying on hand-crafted summaries of the connectivity matrix, and a model of this kind could serve as a decision-support tool alongside clinical assessment.
 
 (Brain activity is a continuous, spatially correlated process: by formulating its temporal evolution as a Continuous-Depth Graph ODE, we can parameterize the continuous-time trajectories of brain signals and build a more biologically grounded model for disease classification. Beyond accuracy, the learned dynamics give a way to ask which regions and connections drive the separation between patients and controls.)\todo{possibly include}
+
+\subsection*{Why a GDNE?}
+Classifying neurodegenerative disorders like Parkinson's disease from fMRI is inherently a spatiotemporal problem. Brain activity operates over a non-Euclidean spatial topology where regions interact across complex functional networks. The graph component of our model allows message-passing layers (such as GCN or GAT) to aggregate information directly along functionally connected pathways, capturing spatial dependencies. Through the graph structure, these messages are passed across relevant brain regions, capturing disruptions in functional coordination caused by Parkinson's disease. 
+
+Simultaneously, the continuous-depth Neural ODE framework treats BOLD signals as smooth, continuous processes rather than discrete steps. This allows the model to handle continuous time and irregular sampling intervals without losing temporal context. This is especially relevant when combining data from different scanner hardware. Finally, because the model learns an explicit vector field $f_{\theta}$, it predicts the instantaneous rate and direction of change for each brain region. This provides interpretable trajectories that show how signal perturbations, such as those caused by neurodegenerative diseases, propagate through brain networks over time.
+
+
 
 \section{Data}
 We will use the Parkinson's disease cohorts released with the brain-network benchmark of \cite{xu2023datadriven}: TaoWu (20 patients, 20 healthy controls) and Neurocon (26 patients, 15 controls), 81 subjects in total (46 patients, 35 controls). The raw resting-state fMRI and T1-weighted scans are openly downloadable from the 1000 Functional Connectomes Project on NITRC~\cite{nitrc_parkinsons}. The benchmark as a whole covers 2,702 subjects from six sources; it also includes the PPMI Parkinson's cohort (209 subjects), which we will consider as an extension after checking PPMI's data use terms.
@@ -63,7 +76,24 @@ Edges are weighted by the correlation between regions' BOLD signals, without thr
 
 The two cohorts were scanned on different hardware (Neurocon on a 1.5T Siemens Avanto, TaoWu on a 3T Siemens Magnetom Trio), which makes cross-cohort evaluation a meaningful test of generalization.
 
-\section{Encoder}
+
+\section*{Model Architecture}
+We formulate the classification of Parkinson's disease as a graph-level prediction task over dynamic, continuous-time brain connectivity networks from fMRI scans. To capture the spatial propagation of neural activity across brain regions, as well as the temporal evolution, we will implement a Continuous-Depth Graph ODE (GNDE) \cite{poli2021continuousdepthneuralmodelsdynamic}. 
+
+\subsection*{Encoder}
+Let $\mathcal{G} = (V, E)$ represent the functional brain network for a subject, where $V$ is the set of brain parcellations and $E$ is the set of edges. Each node $v \in V$ is initially associated with a BOLD time-series vector $xv \in \mathbb{R}^T$, where $T$ is the fixed number of timepoints after temporal cropping or resampling. An initial $d$-dimensional latent embedding is created with a MLP
+\begin{align*}
+    \mathbf{h}_v(0) = \text{MLP}(\mathbf{x}_v),
+\end{align*}
+and these representations are collected into the initial node feature matrix $\BB H(0) = [\BB h_1(0)^T, \dots, \BB h_N(0)^T]$.\\
+
+The MLP consists of a linear layer $\mathbb{R}^T \to \mathbb{R}^h$, followed by
+LayerNorm, a ReLU nonlinearity, and dropout, then a second linear layer
+$\mathbb{R}^h \to \mathbb{R}^d$ projecting to the final embedding dimension.
+This encoder is applied identically and independently to every node, sharing
+parameters across all regions and subjects.
+
+Our implementation of the MLP encoder is listed below.
 \lstset{
   language=Python,
   basicstyle=\ttfamily\small,
@@ -104,17 +134,8 @@ class MLPEncoder(nn.Module):
         return self.net(x)
 \end{lstlisting}
 
-\section{Model}
-In this project, we formulate classification of Parkinson's disease as a graph-level prediction task over dynamic, continuous-time brain connectivity networks from fMRI scans. To capture the spatial propagation of neural activity across brain regions, as well as the temporal evolution, we will implement a Continuous-Depth Graph ODE (GNDE) \cite{poli2021continuousdepthneuralmodelsdynamic}. 
-
-Let $\mathcal{G} = (V, E)$ represent the functional brain network for a subject, where $V$ is the set of brain parcellations and $E$ is the set of edges. Each node $v \in V$ is initially associated with a BOLD time-series vector $\BB x_v$. An initial $d$-dimensional latent embedding is created with a MLP
-\begin{align*}
-    \mathbf{h}_v(0) = \text{MLP}(\mathbf{x}_v),
-\end{align*}
-and these representations are collected into the initial node feature matrix $\BB H(0) = [\BB h_1(0)^T, \dots, \BB h_N(0)^T]$.
-
-\subsection{Continuous-Depth Graph ODE}
-The model architecture combines Neural Ordinary Differential Equations (NODE) \cite{3327757.3327764} with a Graph Neural Network, specifically Graph Convolutional Networks (GCN) \cite{kipf2017semisupervisedclassificationgraphconvolutional} and Graph Attention Networks \cite{veličković2018graphattentionnetworks}. 
+\subsection*{Continuous-Depth Graph ODE}
+A Continuous-Depth Graph ODE (GNDE) combines two different architecture: a Neural Ordinary Differential Equation (NODE) \cite{3327757.3327764} and a Graph Neural Network, specifically Graph Convolutional Networks (GCN) \cite{kipf2017semisupervisedclassificationgraphconvolutional} and Graph Attention Networks \cite{veličković2018graphattentionnetworks}. 
 
 \begin{figure}[h]
    \centering
@@ -123,13 +144,28 @@ The model architecture combines Neural Ordinary Differential Equations (NODE) \c
    \label{fig:disc-vs-cont-depth}
 \end{figure}
 
-Introduced in \cite{3327757.3327764}, Neural Ordinary Differential Equations (NODE) parameterize the derivative of the hidden state $\BB h(t) \in \R^d$ with a neural network, 
+\subsubsection*{What is a NODE?}
+\Cref{fig:disc-vs-cont-depth} shows the difference between the layer depths of a standard residual network and a neural ordinary differential equation. In a Res-Net, the update to the hidden state of a skip-connection block can be expressed as 
+\begin{align*}
+    h_{t+1} = h_t + f(h_t, \theta_t), 
+\end{align*}
+which can be seen a simple forward Euler step approximating an underlying continuous process. What happens if we increase the number of layers and make the steps smaller? This is the approach that Neural Ordinary Differential Equations (NODE), introduced in \cite{3327757.3327764}, takes. These models differ from traditional neural networks in that they parameterize the derivative of the hidden state $\BB h(t) \in \R^d$ with a neural network, 
 \begin{align*}
     \frac{d \BB h(t)}{dt} = f(\BB h(t), t, \theta)
 \end{align*}
-%This allows the hidden state to evolve continuously according to the vector field parameterized by the neural network. 
+This allows the hidden state to evolve continuously according to the vector field parameterized by the neural network. This setup can then be defined as a ODE initial value problem at some time $T$ , with initial value $h(0)$ and solution $h(T)$, the output layer. To obtain the final value, one can use a black-box differential equation solver. 
 
-Combined with a GNN, the GNDE model parametrizes spatial neighborhood interactions through a GNN-based vector field that is integrated over the fMRI duration $T$. For a given node $v \in V$ at time $t$, the rate of change of its hidden state $\mathbf{h}_v(t)$ is defined as:
+\subsubsection*{NODE + GNN = GNDE}
+The temporal modeling of the NODE is then combined with a Graph Neural Network (GNN) to form the GNDE model. The NODE and GNN each model the temporal and spatial aspect, respectively, and combined yield a spatiotemporal model. 
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{}
+    \caption{Caption}
+    \label{fig:placeholder}
+\end{figure}
+
+This model parametrizes spatial neighborhood interactions through a GNN-based vector field that is integrated over the fMRI duration $T$. For a given node $v \in V$ at time $t$, the rate of change of its hidden state $\mathbf{h}_v(t)$ is defined as:
 \begin{align}\label{eq:GNODE_vector_field}
     \frac{d \mathbf{h}_v(t)}{dt} = \sigma \left( \sum_{u \in \mathcal{N}(v)} \alpha_{uv} \mathbf{W} \mathbf{h}_u(t) \right) - \gamma \mathbf{h}_v(t)
 \end{align}
@@ -145,25 +181,10 @@ which can be computed using a black-box differential equation solver implemented
 %\end{align*}
 The node representations are then aggregated into a global representation with graph pooling, which is subsequently passed to a classification head MLP for graph-level disease classification.
 
-\subsection{Model appropriateness}
-Classifying neurodegenerative disorders like Parkinson's disease from fMRI is inherently a spatiotemporal problem. Brain activity operates over a non-Euclidean spatial topology where regions interact across complex functional networks. The graph component of our model allows message-passing layers (such as GCN or GAT) to aggregate information directly along functionally connected pathways, capturing spatial dependencies. Through the graph structure, these messages are passed across relevant brain regions, capturing disruptions in functional coordination caused by Parkinson's disease. 
-
-Simultaneously, the continuous-depth Neural ODE framework treats BOLD signals as smooth, continuous processes rather than discrete steps. This allows the model to handle continuous time and irregular sampling intervals without losing temporal context. This is especially relevant when combining data from different scanner hardware. Finally, because the model learns an explicit vector field $f_{\theta}$, it predicts the instantaneous rate and direction of change for each brain region. This provides interpretable trajectories that show how signal perturbations, such as those caused by neurodegenerative diseases, propagate through brain networks over time.
-
 \section{Results}
 \textbf{Task and metric.} Graph classification of Parkinson's disease versus control. Given the small and slightly imbalanced sample, we will report accuracy and AUROC under stratified $k$-fold cross-validation at the subject level, and also train on one cohort and test on the other to measure cross-site generalization.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
-
-Starting work for project milestone + medium article\\
-
-Overview
-\begin{itemize}
-    \item Introduce the problem - reuse sections from project proposal
-    \item introduce the model, go more in-depth about the inner workings
-    \item present results
-    \item future work
-\end{itemize}
 
 \end{document}
