@@ -221,3 +221,15 @@ __marimo__/
 *.fdb_latexmk
 *.fls 
 *.aux
+
+*code/abide_data
+*code/data
+*code/data_processed
+*code/data_raw
+*code/pd_fmri_data
+*code/pd_fmri_outputs
+*code/content
+*code/raw
+*dataPrep/content
+*dataPrep/raw
+*trash
